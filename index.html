@@ -7,10 +7,154 @@
 </style>
 </head>
 <body><main>
-<header><div class="mark" aria-hidden="true">文</div><h1>Переводчик</h1><p>Английский ↔ русский · текст и голос</p></header>
-<section class="card"><div class="languages"><span class="lang" id="sourceLabel">Русский</span><button class="swap" id="swap" aria-label="Поменять языки">⇄</button><span class="lang" id="targetLabel">English</span></div><textarea id="source" placeholder="Введите текст или нажмите «Говорить»…" aria-label="Текст для перевода"></textarea><div class="tools"><span class="quiet" id="counter">0 символов</span><button class="mic" id="mic"><span>🎙</span><span id="micText">Говорить</span></button></div></section>
-<div class="actions"><button class="translate" id="translate">Перевести</button></div>
-<section class="card"><div class="languages"><span class="lang" id="resultLabel">English</span></div><div class="result empty" id="result" aria-live="polite">Здесь появится перевод</div><div class="result-tools"><button class="small" id="speak">🔊 Слушать</button><button class="small" id="copy">Копировать</button></div></section><p class="status" id="status" role="status"></p><p class="note">Для перевода нужен интернет. Голосовой ввод зависит от поддержки браузера и разрешения на микрофон.</p>
+<header><div class="mark" aria-hidden="true">文</div><h1>Переводчик</h1><p>Голосовой перевод в реальном времени · English ↔ Русский</p></header>
+<section class="card"><div class="languages"><span class="lang" id="sourceLabel">Русский</span><button class="swap" id="swap" aria-label="Поменять языки">⇄</button><span class="lang" id="targetLabel">English</span></div><textarea id="source" placeholder="Введите текст или начните голосовой перевод…" aria-label="Текст для перевода"></textarea><div class="tools"><span class="quiet" id="counter">0 символов</span><button class="mic" id="mic"><span>🎙</span><span id="micText">Слушать и переводить</span></button></div></section>
+<div class="actions"><button class="translate" id="translate">Перевести текст</button></div>
+<section class="card"><div class="languages"><span class="lang" id="resultLabel">English</span></div><div class="result empty" id="result" aria-live="polite">Здесь появится перевод</div><div class="result-tools"><button class="small" id="speak">🔊 Слушать</button><button class="small" id="copy">Копировать</button></div></section><p class="status" id="status" role="status"></p><p class="note">Для перевода нужен интернет. В голосовом режиме говорите в микрофон — перевод будет озвучиваться автоматически через выбранный на телефоне аудиовыход. Подключите наушники перед началом.</p>
 </main><script>
-(()=>{const $=id=>document.getElementById(id),source=$('source'),result=$('result'),btn=$('translate');let from='ru',to='en',recognition=null,listening=false;const labels={ru:'Русский',en:'English'};function langs(){$('sourceLabel').textContent=labels[from];$('targetLabel').textContent=labels[to];$('resultLabel').textContent=labels[to]}function say(t){$('status').textContent=t}function show(t){result.textContent=t||'Здесь появится перевод';result.classList.toggle('empty',!t)}source.oninput=()=>$('counter').textContent=source.value.length+' символов';$('swap').onclick=()=>{[from,to]=[to,from];const old=source.value;source.value=result.classList.contains('empty')?'':result.textContent;show(old);$('counter').textContent=source.value.length+' символов';langs();say('')};btn.onclick=async()=>{const text=source.value.trim();if(!text){say('Введите текст или продиктуйте его.');return}btn.disabled=true;btn.textContent='Перевожу…';say('');try{const u=new URL('https://api.mymemory.translated.net/get');u.searchParams.set('q',text.slice(0,450));u.searchParams.set('langpair',from+'|'+to);const r=await fetch(u);if(!r.ok)throw Error('Сервис перевода временно недоступен.');const d=await r.json(),t=d?.responseData?.translatedText;if(!t||d.responseStatus>=400)throw Error(d.responseDetails||'Не удалось получить перевод.');show(t);if(text.length>450)say('Переведена первая часть текста (до 450 символов).')}catch(e){say(e instanceof TypeError?'Нет связи с сервисом перевода. Проверьте интернет и попробуйте ещё раз.':e.message)}finally{btn.disabled=false;btn.textContent='Перевести'}};$('copy').onclick=async()=>{if(result.classList.contains('empty'))return say('Сначала получите перевод.');try{await navigator.clipboard.writeText(result.textContent);say('Перевод скопирован.')}catch{say('Не удалось скопировать. Выделите текст и скопируйте вручную.')}};$('speak').onclick=()=>{if(result.classList.contains('empty'))return say('Сначала получите перевод.');if(!('speechSynthesis'in window))return say('Озвучивание не поддерживается браузером.');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(result.textContent);u.lang=to==='ru'?'ru-RU':'en-US';speechSynthesis.speak(u)};const SR=window.SpeechRecognition||window.webkitSpeechRecognition;$('mic').onclick=()=>{if(!SR)return say('Голосовой ввод недоступен в этом браузере. Попробуйте Safari или Chrome.');if(listening){recognition.stop();return}recognition=new SR();recognition.lang=from==='ru'?'ru-RU':'en-US';recognition.continuous=false;recognition.interimResults=true;let final='';recognition.onstart=()=>{listening=true;$('mic').classList.add('active');$('micText').textContent='Слушаю…';say('Говорите.')};recognition.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)final+=part;else interim+=part}source.value=(final+interim).trim();$('counter').textContent=source.value.length+' символов'};recognition.onerror=e=>say({'not-allowed':'Разрешите микрофон в настройках браузера.','no-speech':'Речь не распознана. Попробуйте ещё раз.','network':'Для распознавания речи нужен интернет.'}[e.error]||'Не удалось распознать речь. Попробуйте ещё раз.');recognition.onend=()=>{listening=false;$('mic').classList.remove('active');$('micText').textContent='Говорить';if(source.value.trim())say('Речь распознана. Нажмите «Перевести».')};try{recognition.start()}catch{say('Не удалось запустить микрофон. Попробуйте ещё раз.')}};langs()})();
+(() => {
+  const $ = id => document.getElementById(id);
+  const input = $('source'), output = $('result'), translateButton = $('translate');
+  const label = {ru:'Русский', en:'English'};
+  let from = 'ru', to = 'en', recognition = null, live = false;
+  let finalParts = [], translationChain = Promise.resolve();
+  function setStatus(text) { $('status').textContent = text; }
+  function setOutput(text) {
+    output.textContent = text || 'Здесь появится перевод';
+    output.classList.toggle('empty', !text);
+  }
+  function updateLanguages() {
+    $('sourceLabel').textContent = label[from];
+    $('targetLabel').textContent = label[to];
+    $('resultLabel').textContent = label[to];
+  }
+  input.addEventListener('input', () => $('counter').textContent = input.value.length + ' символов');
+  $('swap').addEventListener('click', () => {
+    if (live) { setStatus('Сначала остановите голосовой перевод.'); return; }
+    [from, to] = [to, from];
+    const previousInput = input.value;
+    input.value = output.classList.contains('empty') ? '' : output.textContent;
+    setOutput(previousInput);
+    $('counter').textContent = input.value.length + ' символов';
+    updateLanguages();
+    setStatus('');
+  });
+  async function translate(text) {
+    const url = new URL('https://api.mymemory.translated.net/get');
+    url.searchParams.set('q', text.slice(0, 450));
+    url.searchParams.set('langpair', from + '|' + to);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Сервис перевода временно недоступен.');
+    const data = await response.json();
+    const translated = data?.responseData?.translatedText;
+    if (!translated || data.responseStatus >= 400) throw new Error(data?.responseDetails || 'Не удалось получить перевод.');
+    return translated;
+  }
+  translateButton.addEventListener('click', async () => {
+    const text = input.value.trim();
+    if (!text) { setStatus('Введите текст или начните голосовой перевод.'); return; }
+    translateButton.disabled = true;
+    translateButton.textContent = 'Перевожу…';
+    setStatus('');
+    try {
+      const translated = await translate(text);
+      setOutput(translated);
+      if (text.length > 450) setStatus('Переведена первая часть текста (до 450 символов).');
+    } catch (error) {
+      setStatus(error instanceof TypeError ? 'Нет связи с сервисом перевода. Проверьте интернет.' : error.message);
+    } finally {
+      translateButton.disabled = false;
+      translateButton.textContent = 'Перевести текст';
+    }
+  });
+  $('copy').addEventListener('click', async () => {
+    if (output.classList.contains('empty')) { setStatus('Сначала получите перевод.'); return; }
+    try { await navigator.clipboard.writeText(output.textContent); setStatus('Перевод скопирован.'); }
+    catch { setStatus('Не удалось скопировать. Выделите текст и скопируйте вручную.'); }
+  });
+  function speak(text) {
+    if (!('speechSynthesis' in window)) { setStatus('Озвучивание не поддерживается этим браузером.'); return; }
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = to === 'ru' ? 'ru-RU' : 'en-US';
+    speechSynthesis.speak(utterance);
+  }
+  $('speak').addEventListener('click', () => {
+    if (output.classList.contains('empty')) { setStatus('Сначала получите перевод.'); return; }
+    speechSynthesis.cancel();
+    speak(output.textContent);
+  });
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function stopLive(message = 'Голосовой перевод остановлен.') {
+    live = false;
+    $('mic').classList.remove('active');
+    $('micText').textContent = 'Слушать и переводить';
+    try { recognition?.stop(); } catch {}
+    setStatus(message);
+  }
+  $('mic').addEventListener('click', () => {
+    if (live) { stopLive(); return; }
+    if (!SpeechRecognition) {
+      setStatus('Голосовой ввод недоступен в этом браузере. Попробуйте Safari или Chrome.');
+      return;
+    }
+    finalParts = [];
+    translationChain = Promise.resolve();
+    input.value = '';
+    $('counter').textContent = '0 символов';
+    setOutput('');
+    speechSynthesis.cancel();
+    recognition = new SpeechRecognition();
+    recognition.lang = from === 'ru' ? 'ru-RU' : 'en-US';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    live = true;
+    $('mic').classList.add('active');
+    $('micText').textContent = 'Остановить';
+    setStatus('Говорите. Перевод будет озвучиваться автоматически.');
+    recognition.onresult = event => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const phrase = event.results[i][0].transcript.trim();
+        if (event.results[i].isFinal && phrase) {
+          finalParts.push(phrase);
+          translationChain = translationChain.then(async () => {
+            try {
+              const translated = await translate(phrase);
+              const old = output.classList.contains('empty') ? '' : output.textContent;
+              setOutput(old ? old + ' ' + translated : translated);
+              speak(translated);
+            } catch (error) {
+              setStatus(error instanceof TypeError ? 'Потеряно соединение с сервисом перевода.' : error.message);
+            }
+          });
+        } else {
+          interim += phrase;
+        }
+      }
+      input.value = (finalParts.join(' ') + (interim ? ' ' + interim : '')).trim();
+      $('counter').textContent = input.value.length + ' символов';
+    };
+    recognition.onerror = event => {
+      const messages = {
+        'not-allowed':'Разрешите доступ к микрофону в настройках браузера.',
+        'audio-capture':'Не найден микрофон.',
+        'network':'Для распознавания речи нужен интернет.',
+        'no-speech':'Говорите после нажатия кнопки.'
+      };
+      const message = messages[event.error] || 'Не удалось распознать речь. Попробуйте ещё раз.';
+      if (event.error === 'not-allowed' || event.error === 'audio-capture') stopLive(message);
+      else setStatus(message);
+    };
+    recognition.onend = () => {
+      if (!live) return;
+      try { recognition.start(); }
+      catch { stopLive('Голосовой ввод завершён. Нажмите кнопку, чтобы начать снова.'); }
+    };
+    try { recognition.start(); }
+    catch { stopLive('Не удалось запустить микрофон. Попробуйте ещё раз.'); }
+  });
+  updateLanguages();
+})();
 </script></body></html>
+
