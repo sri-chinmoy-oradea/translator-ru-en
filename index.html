@@ -23,10 +23,10 @@
   const input = $('source'), output = $('result'), translateButton = $('translate');
   const sourceSelect = $('sourceLanguage'), targetSelect = $('targetLanguage');
   const languages = {
-    ru:{label:'Русский', speech:'ru-RU'},
-    en:{label:'English', speech:'en-US'},
-    ro:{label:'Română', speech:'ro-RO'},
-    hu:{label:'Magyar', speech:'hu-HU'}
+    ru:{label:'Русский', speech:'ru-RU', api:'ru-RU'},
+    en:{label:'English', speech:'en-US', api:'en-US'},
+    ro:{label:'Română', speech:'ro-RO', api:'ro-RO'},
+    hu:{label:'Magyar', speech:'hu-HU', api:'hu-HU'}
   };
   let recognitions = [], live = false, session = 0;
   let translationChain = Promise.resolve();
@@ -81,12 +81,15 @@
     if (from === to) return text;
     const url = new URL('https://api.mymemory.translated.net/get');
     url.searchParams.set('q', text.slice(0, 450));
-    url.searchParams.set('langpair', from + '|' + to);
+    url.searchParams.set('langpair', languages[from].api + '|' + languages[to].api);
+    url.searchParams.set('mt', '1');
     const response = await fetch(url);
     if (!response.ok) throw new Error('Сервис перевода временно недоступен.');
     const data = await response.json();
     const translated = data?.responseData?.translatedText;
-    if (!translated || data.responseStatus >= 400) throw new Error(data?.responseDetails || 'Не удалось получить перевод.');
+    if (data?.quotaFinished) throw new Error('У сервиса перевода закончился дневной лимит.');
+    if (Number(data?.responseStatus) >= 400) throw new Error(data?.responseDetails || 'Сервис не поддержал эту языковую пару.');
+    if (!translated) throw new Error(data?.responseDetails || 'Сервис не вернул перевод.');
     return translated;
   }
   translateButton.addEventListener('click', async () => {
@@ -120,6 +123,7 @@
     if (replaceCurrent) speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = languages[language].speech;
+    utterance.onerror = () => setStatus('На устройстве нет доступного голоса для языка ' + languages[language].label + '.');
     speechSynthesis.speak(utterance);
   }
   $('speak').addEventListener('click', () => {
@@ -231,6 +235,8 @@
           if (recognitionGeneration !== thisGeneration || !live || session !== thisSession) return;
           if (event.error === 'not-allowed' || event.error === 'audio-capture' || event.error === 'service-not-allowed') {
             stopLive(event.error === 'not-allowed' ? 'Разрешите доступ к микрофону в настройках браузера.' : 'Браузер не смог запустить распознавание речи.');
+          } else if (event.error === 'language-not-supported') {
+            stopLive('В этом браузере нет распознавания речи для языка ' + languages[language].label + '.');
           } else if (event.error !== 'no-speech') {
             setStatus('Проблема распознавания. Проверьте интернет или выберите язык вручную.');
           }
