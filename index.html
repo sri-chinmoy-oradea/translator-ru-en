@@ -1,45 +1,92 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6f7fb"><title>Переводчик — English ↔ Русский</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6f7fb"><title>Голосовой переводчик — RU · EN · RO · HU</title>
 <style>
-:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#182135;background:#f6f7fb}*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#e0e9ff,transparent 55%),#f6f7fb}main{max-width:720px;margin:auto;padding:28px 0 42px}header{text-align:center;margin:10px 0 25px}.mark{display:inline-grid;place-items:center;width:50px;height:50px;border-radius:16px;background:#e8edff;color:#4b5de5;font-size:25px;margin-bottom:12px}h1{font-size:clamp(26px,6vw,34px);margin:0;letter-spacing:-.04em}header p{margin:8px 0;color:#778198}.card{background:white;border:1px solid #e7eaf1;border-radius:22px;padding:18px;box-shadow:0 12px 34px #23355d0b}.languages{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.lang{font-size:15px;font-weight:700;color:#35415b}.swap{border:0;background:#f1f3f9;color:#52617d;width:42px;height:42px;border-radius:14px;font-size:21px;cursor:pointer}textarea{width:100%;min-height:150px;resize:vertical;border:0;outline:0;background:transparent;color:#202b42;font:inherit;font-size:19px;line-height:1.55;padding:4px 0}textarea::placeholder{color:#a6afbf}.tools{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #edf0f5;padding-top:13px;gap:10px}.quiet{color:#9aa3b3;font-size:13px}.mic{display:inline-flex;align-items:center;gap:8px;border:1px solid #e1e5ee;background:white;color:#43516e;border-radius:13px;padding:10px 13px;cursor:pointer;font-weight:650}.mic.active{background:#fff0f1;border-color:#ffc9ce;color:#bd3846}.actions{text-align:center;margin:16px 0}.translate{border:0;border-radius:15px;padding:14px 23px;background:#4f5fe5;color:white;font-size:16px;font-weight:700;cursor:pointer}.translate:disabled{opacity:.65}.result{min-height:145px;margin-top:8px;padding:16px;border-radius:17px;background:#f8f9fc;border:1px solid #edf0f5;font-size:19px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}.result.empty{color:#a6afbf}.result-tools{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}.small{border:0;border-radius:11px;background:#f0f2f8;color:#52617d;padding:9px 12px;cursor:pointer}.status{min-height:20px;text-align:center;color:#818ba0;font-size:13px;margin:12px 0 0}.note{text-align:center;color:#949daf;font-size:12px;line-height:1.5;margin:18px 8px 0}@media(max-width:480px){main{padding-top:18px}.card{padding:15px}textarea,.result{font-size:18px}}
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#182135;background:#f6f7fb}*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#e0e9ff,transparent 55%),#f6f7fb}main{max-width:720px;margin:auto;padding:28px 0 42px}header{text-align:center;margin:10px 0 25px}.mark{display:inline-grid;place-items:center;width:50px;height:50px;border-radius:16px;background:#e8edff;color:#4b5de5;font-size:25px;margin-bottom:12px}h1{font-size:clamp(26px,6vw,34px);margin:0;letter-spacing:-.04em}header p{margin:8px 0;color:#778198}.card{background:white;border:1px solid #e7eaf1;border-radius:22px;padding:18px;box-shadow:0 12px 34px #23355d0b}.languages{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.lang{font-size:15px;font-weight:700;color:#35415b}.lang-select{min-width:0;max-width:44%;border:1px solid #e7eaf1;border-radius:12px;background:#fff;padding:10px 8px;color:#35415b;font:inherit;font-size:13px;font-weight:700}.swap{border:0;background:#f1f3f9;color:#52617d;width:42px;height:42px;border-radius:14px;font-size:21px;cursor:pointer}textarea{width:100%;min-height:150px;resize:vertical;border:0;outline:0;background:transparent;color:#202b42;font:inherit;font-size:19px;line-height:1.55;padding:4px 0}textarea::placeholder{color:#a6afbf}.tools{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #edf0f5;padding-top:13px;gap:10px}.quiet{color:#9aa3b3;font-size:13px}.mic{display:inline-flex;align-items:center;gap:8px;border:1px solid #e1e5ee;background:white;color:#43516e;border-radius:13px;padding:10px 13px;cursor:pointer;font-weight:650}.mic.active{background:#fff0f1;border-color:#ffc9ce;color:#bd3846}.actions{text-align:center;margin:16px 0}.translate{border:0;border-radius:15px;padding:14px 23px;background:#4f5fe5;color:white;font-size:16px;font-weight:700;cursor:pointer}.translate:disabled{opacity:.65}.result{min-height:145px;margin-top:8px;padding:16px;border-radius:17px;background:#f8f9fc;border:1px solid #edf0f5;font-size:19px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}.result.empty{color:#a6afbf}.result-tools{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}.small{border:0;border-radius:11px;background:#f0f2f8;color:#52617d;padding:9px 12px;cursor:pointer}.status{min-height:20px;text-align:center;color:#818ba0;font-size:13px;margin:12px 0 0}.note{text-align:center;color:#949daf;font-size:12px;line-height:1.5;margin:18px 8px 0}@media(max-width:480px){main{padding-top:18px}.card{padding:15px}textarea,.result{font-size:18px}}
 </style>
 </head>
 <body><main>
-<header><div class="mark" aria-hidden="true">文</div><h1>Переводчик</h1><p>Голосовой перевод в реальном времени · English ↔ Русский</p></header>
-<section class="card"><div class="languages"><span class="lang" id="sourceLabel">Русский</span><button class="swap" id="swap" aria-label="Поменять языки">⇄</button><span class="lang" id="targetLabel">English</span></div><textarea id="source" placeholder="Введите текст или начните голосовой перевод…" aria-label="Текст для перевода"></textarea><div class="tools"><span class="quiet" id="counter">0 символов</span><button class="mic" id="mic"><span>🎙</span><span id="micText">Слушать и переводить</span></button></div></section>
+<header><div class="mark" aria-hidden="true">文</div><h1>Переводчик</h1><p>Автоматический голосовой перевод · Русский · English · Română · Magyar</p></header>
+<section class="card"><div class="languages">
+<select class="lang-select" id="sourceLanguage" aria-label="Язык речи">
+<option value="auto" selected>Авто: русский / English</option>
+<option value="ru">Русский</option><option value="en">English</option><option value="ro">Română</option><option value="hu">Magyar</option>
+</select>
+<button class="swap" id="swap" aria-label="Поменять языки">⇄</button>
+<select class="lang-select" id="targetLanguage" aria-label="Язык перевода">
+<option value="auto" selected>Русский ↔ English</option>
+<option value="ru">Русский</option><option value="en">English</option><option value="ro">Română</option><option value="hu">Magyar</option>
+</select></div><textarea id="source" placeholder="Введите текст или начните голосовой перевод…" aria-label="Текст для перевода"></textarea><div class="tools"><span class="quiet" id="counter">0 символов</span><button class="mic" id="mic"><span>🎙</span><span id="micText">Слушать и переводить</span></button></div></section>
 <div class="actions"><button class="translate" id="translate">Перевести текст</button></div>
-<section class="card"><div class="languages"><span class="lang" id="resultLabel">English</span></div><div class="result empty" id="result" aria-live="polite">Здесь появится перевод</div><div class="result-tools"><button class="small" id="speak">🔊 Слушать</button><button class="small" id="copy">Копировать</button></div></section><p class="status" id="status" role="status"></p><p class="note">Для перевода нужен интернет. В голосовом режиме говорите в микрофон — перевод будет озвучиваться автоматически через выбранный на телефоне аудиовыход. Подключите наушники перед началом.</p>
-</main><script>
-(() => {
+<section class="card"><div class="languages"><span class="lang" id="resultLabel">English</span></div><div class="result empty" id="result" aria-live="polite">Здесь появится перевод</div><div class="result-tools"><button class="small" id="speak">🔊 Слушать</button><button class="small" id="copy">Копировать</button></div></section><p class="status" id="status" role="status"></p><p class="note">В авто режиме приложение слушает русский и английский параллельно, выбирает распознанный язык и переводит на другой. Перевод запускается после короткой паузы; скорость распознавания и доступные голоса зависят от браузера и интернета. Подключите наушники перед началом.</p>
+</main><script>(() => {
   const $ = id => document.getElementById(id);
   const input = $('source'), output = $('result'), translateButton = $('translate');
-  const label = {ru:'Русский', en:'English'};
-  let from = 'ru', to = 'en', recognition = null, live = false;
-  let finalParts = [], translationChain = Promise.resolve();
+  const sourceSelect = $('sourceLanguage'), targetSelect = $('targetLanguage');
+  const languages = {
+    ru:{label:'Русский', speech:'ru-RU'},
+    en:{label:'English', speech:'en-US'},
+    ro:{label:'Română', speech:'ro-RO'},
+    hu:{label:'Magyar', speech:'hu-HU'}
+  };
+  let recognitions = [], live = false, session = 0;
+  let translationChain = Promise.resolve();
+  let pending = new Map(), recent = new Map(), sourceChunks = [];
+
   function setStatus(text) { $('status').textContent = text; }
   function setOutput(text) {
     output.textContent = text || 'Здесь появится перевод';
     output.classList.toggle('empty', !text);
   }
-  function updateLanguages() {
-    $('sourceLabel').textContent = label[from];
-    $('targetLabel').textContent = label[to];
-    $('resultLabel').textContent = label[to];
+  function scriptLanguage(text) {
+    const letters = [...text].filter(char => /[A-Za-zА-Яа-яЁё]/.test(char));
+    if (!letters.length) return null;
+    const cyrillic = letters.filter(char => /[А-Яа-яЁё]/.test(char)).length;
+    return cyrillic ? 'ru' : 'en';
+  }
+  function matchesRecognitionLanguage(text, expected) {
+    const latin = (text.match(/[A-Za-z]/g) || []).length;
+    const cyrillic = (text.match(/[А-Яа-яЁё]/g) || []).length;
+    if (expected === 'ru') return cyrillic > 0 && cyrillic >= latin * 0.25;
+    return latin > 0 && latin >= cyrillic * 3;
+  }
+  function resolveTarget(sourceLanguage) {
+    if (targetSelect.value !== 'auto') return targetSelect.value;
+    if (sourceLanguage === 'ru') return 'en';
+    if (sourceLanguage === 'en') return 'ru';
+    return 'en';
+  }
+  function updateResultLabel(detectedSource = null) {
+    const sourceLanguage = detectedSource || (sourceSelect.value === 'auto' ? 'ru' : sourceSelect.value);
+    const targetLanguage = resolveTarget(sourceLanguage);
+    $('resultLabel').textContent = languages[targetLanguage].label;
   }
   input.addEventListener('input', () => $('counter').textContent = input.value.length + ' символов');
+  sourceSelect.addEventListener('change', () => {
+    if (live) stopLive('Язык речи изменён. Нажмите кнопку, чтобы запустить перевод снова.');
+    updateResultLabel();
+  });
+  targetSelect.addEventListener('change', () => updateResultLabel());
+
   $('swap').addEventListener('click', () => {
     if (live) { setStatus('Сначала остановите голосовой перевод.'); return; }
-    [from, to] = [to, from];
+    const currentText = input.value.trim();
+    const actualSource = sourceSelect.value === 'auto' ? scriptLanguage(currentText) : sourceSelect.value;
+    if (!actualSource) { setStatus('Сначала введите текст, чтобы поменять языки.'); return; }
+    const actualTarget = resolveTarget(actualSource);
+    sourceSelect.value = actualTarget;
+    targetSelect.value = actualSource;
     const previousInput = input.value;
     input.value = output.classList.contains('empty') ? '' : output.textContent;
     setOutput(previousInput);
     $('counter').textContent = input.value.length + ' символов';
-    updateLanguages();
+    updateResultLabel();
     setStatus('');
   });
-  async function translate(text) {
+
+  async function translate(text, from, to) {
+    if (from === to) return text;
     const url = new URL('https://api.mymemory.translated.net/get');
     url.searchParams.set('q', text.slice(0, 450));
     url.searchParams.set('langpair', from + '|' + to);
@@ -53,11 +100,15 @@
   translateButton.addEventListener('click', async () => {
     const text = input.value.trim();
     if (!text) { setStatus('Введите текст или начните голосовой перевод.'); return; }
+    const from = sourceSelect.value === 'auto' ? scriptLanguage(text) : sourceSelect.value;
+    if (!from) { setStatus('Не удалось определить язык текста. Выберите его вручную.'); return; }
+    const to = resolveTarget(from);
+    updateResultLabel(from);
     translateButton.disabled = true;
     translateButton.textContent = 'Перевожу…';
     setStatus('');
     try {
-      const translated = await translate(text);
+      const translated = await translate(text, from, to);
       setOutput(translated);
       if (text.length > 450) setStatus('Переведена первая часть текста (до 450 символов).');
     } catch (error) {
@@ -72,89 +123,142 @@
     try { await navigator.clipboard.writeText(output.textContent); setStatus('Перевод скопирован.'); }
     catch { setStatus('Не удалось скопировать. Выделите текст и скопируйте вручную.'); }
   });
-  function speak(text) {
+  function speak(text, language, replaceCurrent = false) {
     if (!('speechSynthesis' in window)) { setStatus('Озвучивание не поддерживается этим браузером.'); return; }
+    if (replaceCurrent) speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = to === 'ru' ? 'ru-RU' : 'en-US';
+    utterance.lang = languages[language].speech;
     speechSynthesis.speak(utterance);
   }
   $('speak').addEventListener('click', () => {
     if (output.classList.contains('empty')) { setStatus('Сначала получите перевод.'); return; }
     speechSynthesis.cancel();
-    speak(output.textContent);
+    const language = targetSelect.value === 'auto' ? (sourceSelect.value === 'en' ? 'ru' : 'en') : targetSelect.value;
+    speak(output.textContent, language);
   });
+
+  function deliverPhrase(text, expectedLanguage) {
+    const phrase = text.trim();
+    if (!phrase) return;
+    let from = sourceSelect.value;
+    if (from === 'auto') {
+      if (!matchesRecognitionLanguage(phrase, expectedLanguage)) return;
+      from = expectedLanguage;
+    }
+    const key = from + ':' + phrase.toLocaleLowerCase().replace(/\s+/g, ' ');
+    const now = Date.now();
+    for (const [oldKey, time] of recent) if (now - time > 4500) recent.delete(oldKey);
+    if (recent.has(key)) return;
+    recent.set(key, now);
+    sourceChunks.push(phrase);
+    input.value = sourceChunks.join(' ');
+    $('counter').textContent = input.value.length + ' символов';
+    const to = resolveTarget(from);
+    updateResultLabel(from);
+    translationChain = translationChain.then(async () => {
+      try {
+        const translated = await translate(phrase, from, to);
+        const old = output.classList.contains('empty') ? '' : output.textContent;
+        setOutput(old ? old + ' ' + translated : translated);
+        speak(translated, to, true);
+      } catch (error) {
+        setStatus(error instanceof TypeError ? 'Потеряно соединение с сервисом перевода.' : error.message);
+      }
+    });
+  }
+  function queueInterim(text, expectedLanguage, thisSession) {
+    const phrase = text.trim();
+    if (!phrase) return;
+    const current = pending.get(expectedLanguage);
+    if (current?.text === phrase) return;
+    if (current?.timer) clearTimeout(current.timer);
+    const timer = setTimeout(() => {
+      if (!live || session !== thisSession) return;
+      pending.delete(expectedLanguage);
+      deliverPhrase(phrase, expectedLanguage);
+    }, 420);
+    pending.set(expectedLanguage, {text:phrase, timer});
+  }
+  function handleRecognitionResult(event, expectedLanguage, thisSession) {
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const result = event.results[i];
+      const phrase = result[0]?.transcript?.trim() || '';
+      if (!phrase) continue;
+      if (result.isFinal) {
+        const waiting = pending.get(expectedLanguage);
+        if (waiting?.timer) clearTimeout(waiting.timer);
+        pending.delete(expectedLanguage);
+        deliverPhrase(phrase, expectedLanguage);
+      } else {
+        interim += (interim ? ' ' : '') + phrase;
+      }
+    }
+    if (interim) queueInterim(interim, expectedLanguage, thisSession);
+  }
+
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   function stopLive(message = 'Голосовой перевод остановлен.') {
     live = false;
+    session++;
+    for (const item of pending.values()) clearTimeout(item.timer);
+    pending.clear();
     $('mic').classList.remove('active');
     $('micText').textContent = 'Слушать и переводить';
-    try { recognition?.stop(); } catch {}
+    for (const recognition of recognitions) { try { recognition.stop(); } catch {} }
+    recognitions = [];
     setStatus(message);
   }
   $('mic').addEventListener('click', () => {
     if (live) { stopLive(); return; }
     if (!SpeechRecognition) {
-      setStatus('Голосовой ввод недоступен в этом браузере. Попробуйте Safari или Chrome.');
+      setStatus('Голосовой ввод недоступен в этом браузере. Попробуйте открыть сайт в Chrome или Safari и разрешите микрофон.');
       return;
     }
-    finalParts = [];
+    sourceChunks = [];
+    recent.clear();
+    pending.clear();
     translationChain = Promise.resolve();
     input.value = '';
     $('counter').textContent = '0 символов';
     setOutput('');
     speechSynthesis.cancel();
-    recognition = new SpeechRecognition();
-    recognition.lang = from === 'ru' ? 'ru-RU' : 'en-US';
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 1;
+    const thisSession = ++session;
     live = true;
     $('mic').classList.add('active');
     $('micText').textContent = 'Остановить';
-    setStatus('Говорите. Перевод будет озвучиваться автоматически.');
-    recognition.onresult = event => {
-      let interim = '';
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const phrase = event.results[i][0].transcript.trim();
-        if (event.results[i].isFinal && phrase) {
-          finalParts.push(phrase);
-          translationChain = translationChain.then(async () => {
-            try {
-              const translated = await translate(phrase);
-              const old = output.classList.contains('empty') ? '' : output.textContent;
-              setOutput(old ? old + ' ' + translated : translated);
-              speak(translated);
-            } catch (error) {
-              setStatus(error instanceof TypeError ? 'Потеряно соединение с сервисом перевода.' : error.message);
-            }
-          });
-        } else {
-          interim += phrase;
+    setStatus(sourceSelect.value === 'auto' ? 'Слушаю русский и English. Сделайте короткую паузу для перевода.' : 'Говорите. Перевод появится после короткой паузы.');
+    const listenLanguages = sourceSelect.value === 'auto' ? ['ru','en'] : [sourceSelect.value];
+    let started = 0;
+    for (const language of listenLanguages) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = languages[language].speech;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      recognition.onresult = event => handleRecognitionResult(event, language, thisSession);
+      recognition.onerror = event => {
+        if (event.error === 'not-allowed' || event.error === 'audio-capture' || event.error === 'service-not-allowed') {
+          stopLive(event.error === 'not-allowed' ? 'Разрешите доступ к микрофону в настройках браузера.' : 'Браузер не смог запустить распознавание речи.');
+        } else if (event.error !== 'no-speech' && live && session === thisSession) {
+          setStatus('Проблема распознавания. Проверьте интернет или выберите язык вручную.');
         }
-      }
-      input.value = (finalParts.join(' ') + (interim ? ' ' + interim : '')).trim();
-      $('counter').textContent = input.value.length + ' символов';
-    };
-    recognition.onerror = event => {
-      const messages = {
-        'not-allowed':'Разрешите доступ к микрофону в настройках браузера.',
-        'audio-capture':'Не найден микрофон.',
-        'network':'Для распознавания речи нужен интернет.',
-        'no-speech':'Говорите после нажатия кнопки.'
       };
-      const message = messages[event.error] || 'Не удалось распознать речь. Попробуйте ещё раз.';
-      if (event.error === 'not-allowed' || event.error === 'audio-capture') stopLive(message);
-      else setStatus(message);
-    };
-    recognition.onend = () => {
-      if (!live) return;
-      try { recognition.start(); }
-      catch { stopLive('Голосовой ввод завершён. Нажмите кнопку, чтобы начать снова.'); }
-    };
-    try { recognition.start(); }
-    catch { stopLive('Не удалось запустить микрофон. Попробуйте ещё раз.'); }
+      recognition.onend = () => {
+        if (!live || session !== thisSession) return;
+        setTimeout(() => {
+          if (!live || session !== thisSession) return;
+          try { recognition.start(); }
+          catch { /* The other language recognizer may still be active. */ }
+        }, 120);
+      };
+      recognitions.push(recognition);
+      try { recognition.start(); started++; }
+      catch {}
+    }
+    if (!started) stopLive('Не удалось запустить микрофон. Проверьте разрешение и попробуйте снова.');
   });
-  updateLanguages();
+  updateResultLabel();
 })();
 </script></body></html>
 
