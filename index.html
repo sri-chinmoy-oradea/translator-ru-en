@@ -19,7 +19,7 @@
 <option value="ru">Русский</option><option value="en">English</option><option value="ro">Română</option><option value="hu">Magyar</option>
 </select></div><textarea id="source" placeholder="Введите текст или начните голосовой перевод…" aria-label="Текст для перевода"></textarea><div class="tools"><span class="quiet" id="counter">0 символов</span><button class="mic" id="mic"><span>🎙</span><span id="micText">Слушать и переводить</span></button></div></section>
 <div class="actions"><button class="translate" id="translate">Перевести текст</button></div>
-<section class="card"><div class="languages"><span class="lang" id="resultLabel">English</span></div><div class="result empty" id="result" aria-live="polite">Здесь появится перевод</div><div class="result-tools"><button class="small" id="speak">🔊 Слушать</button><button class="small" id="copy">Копировать</button></div></section><p class="status" id="status" role="status"></p><p class="note">В авто режиме приложение слушает русский и английский параллельно, выбирает распознанный язык и переводит на другой. Перевод запускается после короткой паузы; скорость распознавания и доступные голоса зависят от браузера и интернета. Подключите наушники перед началом.</p>
+<section class="card"><div class="languages"><span class="lang" id="resultLabel">English</span></div><div class="result empty" id="result" aria-live="polite">Здесь появится перевод</div><div class="result-tools"><button class="small" id="speak">🔊 Слушать</button><button class="small" id="copy">Копировать</button></div></section><p class="status" id="status" role="status"></p><p class="note">В авто режиме Chrome слушает русский и английский параллельно. Safari слушает язык устройства; если говорите на другом языке, выберите его в поле «Язык речи». Перевод запускается после короткой паузы, а скорость и доступные голоса зависят от браузера и интернета. Подключите наушники перед началом.</p>
 </main><script>(() => {
   const $ = id => document.getElementById(id);
   const input = $('source'), output = $('result'), translateButton = $('translate');
@@ -200,6 +200,8 @@
   }
 
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const isAppleWebKit = /Apple/i.test(navigator.vendor || '');
+  const safariPreferredLanguage = /^ru(?:-|$)/i.test(navigator.language || '') ? 'ru' : 'en';
   function stopLive(message = 'Голосовой перевод остановлен.') {
     live = false;
     session++;
@@ -229,14 +231,19 @@
     live = true;
     $('mic').classList.add('active');
     $('micText').textContent = 'Остановить';
-    setStatus(sourceSelect.value === 'auto' ? 'Слушаю русский и English. Сделайте короткую паузу для перевода.' : 'Говорите. Перевод появится после короткой паузы.');
-    const listenLanguages = sourceSelect.value === 'auto' ? ['ru','en'] : [sourceSelect.value];
+    const safariAuto = isAppleWebKit && sourceSelect.value === 'auto';
+    setStatus(safariAuto
+      ? `Safari слушает ${languages[safariPreferredLanguage].label} по языку устройства. Если говорите на другом языке, выберите его в поле «Язык речи».`
+      : sourceSelect.value === 'auto' ? 'Слушаю русский и English. Сделайте короткую паузу для перевода.' : 'Говорите. Перевод появится после короткой паузы.');
+    const listenLanguages = sourceSelect.value === 'auto'
+      ? (isAppleWebKit ? [safariPreferredLanguage] : ['ru','en'])
+      : [sourceSelect.value];
     let started = 0;
     for (const language of listenLanguages) {
       const recognition = new SpeechRecognition();
       recognition.lang = languages[language].speech;
-      recognition.continuous = true;
-      recognition.interimResults = true;
+      recognition.continuous = !isAppleWebKit;
+      recognition.interimResults = !isAppleWebKit;
       recognition.maxAlternatives = 1;
       recognition.onresult = event => handleRecognitionResult(event, language, thisSession);
       recognition.onerror = event => {
@@ -252,7 +259,7 @@
           if (!live || session !== thisSession) return;
           try { recognition.start(); }
           catch { /* The other language recognizer may still be active. */ }
-        }, 120);
+        }, isAppleWebKit ? 350 : 120);
       };
       recognitions.push(recognition);
       try { recognition.start(); started++; }
