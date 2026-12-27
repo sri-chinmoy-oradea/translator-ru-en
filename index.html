@@ -34,6 +34,7 @@
   let translationChain = Promise.resolve();
   let pending = new Map(), recent = new Map(), sourceChunks = [];
   let lastOutputLanguage = 'en';
+  let translationGeneration = 0;
 
   function setStatus(text) { $('status').textContent = text; }
   function setOutput(text) {
@@ -71,21 +72,32 @@
   targetSelect.addEventListener('change', () => updateResultLabel());
 
   $('swap').addEventListener('click', () => {
-    if (live) { setStatus('Сначала остановите голосовой перевод.'); return; }
     const currentText = input.value.trim();
     let actualSource = sourceSelect.value === 'auto' ? scriptLanguage(currentText) : sourceSelect.value;
-    if (!actualSource) {
-      actualSource = targetSelect.value === 'ru' ? 'en' : 'ru';
-    }
+    if (!actualSource) actualSource = targetSelect.value === 'ru' ? 'en' : devicePreferredLanguage;
     const actualTarget = resolveTarget(actualSource);
+    const previousInput = input.value;
+    const previousOutput = output.classList.contains('empty') ? '' : output.textContent;
     sourceSelect.value = actualTarget;
     targetSelect.value = actualSource;
-    const previousInput = input.value;
-    input.value = output.classList.contains('empty') ? '' : output.textContent;
+    input.value = previousOutput;
     setOutput(previousInput);
     $('counter').textContent = input.value.length + ' символов';
     updateResultLabel();
-    setStatus('');
+
+    if (live) {
+      for (const item of pending.values()) clearTimeout(item.timer);
+      pending.clear();
+      recent.clear();
+      sourceChunks = input.value.trim() ? [input.value.trim()] : [];
+      translationGeneration++;
+      translationChain = Promise.resolve();
+      speechSynthesis.cancel();
+      setStatus('Направление переключено. Продолжаю слушать ' + languages[actualTarget].label + '.');
+      startRecognizers([actualTarget], session);
+    } else {
+      setStatus('');
+    }
   });
 
   async function translate(text, from, to) {
@@ -158,14 +170,17 @@
     $('counter').textContent = input.value.length + ' символов';
     const to = resolveTarget(from);
     updateResultLabel(from);
+    const thisTranslationGeneration = translationGeneration;
     translationChain = translationChain.then(async () => {
       try {
         const translated = await translate(phrase, from, to);
+        if (thisTranslationGeneration !== translationGeneration) return;
         const old = output.classList.contains('empty') ? '' : output.textContent;
         lastOutputLanguage = to;
         setOutput(old ? old + ' ' + translated : translated);
         speak(translated, to, true);
       } catch (error) {
+        if (thisTranslationGeneration !== translationGeneration) return;
         setStatus(error instanceof TypeError ? 'Потеряно соединение с сервисом перевода.' : error.message);
       }
     });
@@ -203,18 +218,69 @@
 
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const isAppleWebKit = /Apple/i.test(navigator.vendor || '');
-  const safariPreferredLanguage = /^ru(?:-|$)/i.test(navigator.language || '') ? 'ru' : 'en';
+  const devicePreferredLanguage = /^ru(?:-|$)/i.test(navigator.language || '') ? 'ru' : 'en';
+  let recognitionGeneration = 0;
+
   function stopLive(message = 'Голосовой перевод остановлен.') {
     live = false;
     session++;
+    recognitionGeneration++;
     for (const item of pending.values()) clearTimeout(item.timer);
     pending.clear();
     $('mic').classList.remove('active');
     $('micText').textContent = 'Слушать и переводить';
-    for (const recognition of recognitions) { try { recognition.stop(); } catch {} }
+    for (const recognition of recognitions) {
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+      try { recognition.stop(); } catch {}
+    }
     recognitions = [];
     setStatus(message);
   }
+
+  function startRecognizers(listenLanguages, thisSession) {
+    const thisGeneration = ++recognitionGeneration;
+    for (const previous of recognitions) {
+      previous.onresult = null;
+      previous.onerror = null;
+      previous.onend = null;
+      try { previous.stop(); } catch {}
+    }
+    recognitions = [];
+    let started = 0;
+    for (const language of listenLanguages) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = languages[language].speech;
+      recognition.continuous = !isAppleWebKit;
+      recognition.interimResults = !isAppleWebKit;
+      recognition.maxAlternatives = 1;
+      recognition.onresult = event => {
+        if (recognitionGeneration === thisGeneration) handleRecognitionResult(event, language, thisSession);
+      };
+      recognition.onerror = event => {
+        if (recognitionGeneration !== thisGeneration || !live || session !== thisSession) return;
+        if (event.error === 'not-allowed' || event.error === 'audio-capture' || event.error === 'service-not-allowed') {
+          stopLive(event.error === 'not-allowed' ? 'Разрешите доступ к микрофону в настройках браузера.' : 'Браузер не смог запустить распознавание речи.');
+        } else if (event.error !== 'no-speech') {
+          setStatus('Проблема распознавания. Проверьте интернет или выберите язык вручную.');
+        }
+      };
+      recognition.onend = () => {
+        if (!live || session !== thisSession || recognitionGeneration !== thisGeneration) return;
+        setTimeout(() => {
+          if (!live || session !== thisSession || recognitionGeneration !== thisGeneration) return;
+          try { recognition.start(); }
+          catch {}
+        }, isAppleWebKit ? 350 : 120);
+      };
+      recognitions.push(recognition);
+      try { recognition.start(); started++; }
+      catch {}
+    }
+    if (!started) stopLive('Не удалось запустить микрофон. Проверьте разрешение и попробуйте снова.');
+  }
+
   $('mic').addEventListener('click', () => {
     if (live) { stopLive(); return; }
     if (!SpeechRecognition) {
@@ -224,6 +290,7 @@
     sourceChunks = [];
     recent.clear();
     pending.clear();
+    translationGeneration++;
     translationChain = Promise.resolve();
     input.value = '';
     $('counter').textContent = '0 символов';
@@ -235,39 +302,12 @@
     $('micText').textContent = 'Остановить';
     const safariAuto = isAppleWebKit && sourceSelect.value === 'auto';
     setStatus(safariAuto
-      ? `Safari слушает ${languages[safariPreferredLanguage].label} по языку устройства. Если говорите на другом языке, выберите его в поле «Язык речи».`
+      ? 'Safari слушает ' + languages[devicePreferredLanguage].label + ' по языку устройства. Если говорите на другом языке, выберите его в поле «Язык речи».'
       : sourceSelect.value === 'auto' ? 'Слушаю русский и English. Сделайте короткую паузу для перевода.' : 'Говорите. Перевод появится после короткой паузы.');
     const listenLanguages = sourceSelect.value === 'auto'
-      ? (isAppleWebKit ? [safariPreferredLanguage] : ['ru','en'])
+      ? (isAppleWebKit ? [devicePreferredLanguage] : ['ru','en'])
       : [sourceSelect.value];
-    let started = 0;
-    for (const language of listenLanguages) {
-      const recognition = new SpeechRecognition();
-      recognition.lang = languages[language].speech;
-      recognition.continuous = !isAppleWebKit;
-      recognition.interimResults = !isAppleWebKit;
-      recognition.maxAlternatives = 1;
-      recognition.onresult = event => handleRecognitionResult(event, language, thisSession);
-      recognition.onerror = event => {
-        if (event.error === 'not-allowed' || event.error === 'audio-capture' || event.error === 'service-not-allowed') {
-          stopLive(event.error === 'not-allowed' ? 'Разрешите доступ к микрофону в настройках браузера.' : 'Браузер не смог запустить распознавание речи.');
-        } else if (event.error !== 'no-speech' && live && session === thisSession) {
-          setStatus('Проблема распознавания. Проверьте интернет или выберите язык вручную.');
-        }
-      };
-      recognition.onend = () => {
-        if (!live || session !== thisSession) return;
-        setTimeout(() => {
-          if (!live || session !== thisSession) return;
-          try { recognition.start(); }
-          catch { /* The other language recognizer may still be active. */ }
-        }, isAppleWebKit ? 350 : 120);
-      };
-      recognitions.push(recognition);
-      try { recognition.start(); started++; }
-      catch {}
-    }
-    if (!started) stopLive('Не удалось запустить микрофон. Проверьте разрешение и попробуйте снова.');
+    startRecognizers(listenLanguages, thisSession);
   });
   updateResultLabel();
 })();
