@@ -10,16 +10,14 @@
 <header><div class="mark" aria-hidden="true">文</div><h1>Переводчик</h1><p>Автоматический голосовой перевод · Русский · English · Română · Magyar</p></header>
 <section class="card"><div class="languages">
 <select class="lang-select" id="sourceLanguage" aria-label="Язык речи">
-<option value="auto" selected>Авто: русский / English</option>
-<option value="ru">Русский</option><option value="en">English</option><option value="ro">Română</option><option value="hu">Magyar</option>
+<option value="ru" selected>Русский</option><option value="en">English</option><option value="ro">Română</option><option value="hu">Magyar</option>
 </select>
 <button class="swap" id="swap" aria-label="Поменять языки">⇄</button>
 <select class="lang-select" id="targetLanguage" aria-label="Язык перевода">
-<option value="auto" selected>Русский ↔ English</option>
-<option value="ru">Русский</option><option value="en">English</option><option value="ro">Română</option><option value="hu">Magyar</option>
+<option value="en" selected>English</option><option value="ru">Русский</option><option value="ro">Română</option><option value="hu">Magyar</option>
 </select></div><textarea id="source" placeholder="Введите текст или начните голосовой перевод…" aria-label="Текст для перевода"></textarea><div class="tools"><span class="quiet" id="counter">0 символов</span><button class="mic" id="mic"><span>🎙</span><span id="micText">Слушать и переводить</span></button></div></section>
 <div class="actions"><button class="translate" id="translate">Перевести текст</button></div>
-<section class="card"><div class="languages"><span class="lang" id="resultLabel">English</span></div><div class="result empty" id="result" aria-live="polite">Здесь появится перевод</div><div class="result-tools"><button class="small" id="speak">🔊 Слушать</button><button class="small" id="copy">Копировать</button></div></section><p class="status" id="status" role="status"></p><p class="note">В авто режиме Chrome слушает русский и английский параллельно. Safari слушает язык устройства; если говорите на другом языке, выберите его в поле «Язык речи». Перевод запускается после короткой паузы, а скорость и доступные голоса зависят от браузера и интернета. Подключите наушники перед началом.</p>
+<section class="card"><div class="languages"><span class="lang" id="resultLabel">English</span></div><div class="result empty" id="result" aria-live="polite">Здесь появится перевод</div><div class="result-tools"><button class="small" id="speak">🔊 Слушать</button><button class="small" id="copy">Копировать</button></div></section><p class="status" id="status" role="status"></p><p class="note">Выберите язык речи и язык перевода. Стрелки переключают направление и во время прослушивания. Перевод запускается после короткой паузы; скорость и доступные голоса зависят от браузера и интернета. Подключите наушники перед началом.</p>
 </main><script>(() => {
   const $ = id => document.getElementById(id);
   const input = $('source'), output = $('result'), translateButton = $('translate');
@@ -41,63 +39,42 @@
     output.textContent = text || 'Здесь появится перевод';
     output.classList.toggle('empty', !text);
   }
-  function scriptLanguage(text) {
-    const letters = [...text].filter(char => /[A-Za-zА-Яа-яЁё]/.test(char));
-    if (!letters.length) return null;
-    const cyrillic = letters.filter(char => /[А-Яа-яЁё]/.test(char)).length;
-    return cyrillic ? 'ru' : 'en';
-  }
-  function matchesRecognitionLanguage(text, expected) {
-    const latin = (text.match(/[A-Za-z]/g) || []).length;
-    const cyrillic = (text.match(/[А-Яа-яЁё]/g) || []).length;
-    if (expected === 'ru') return cyrillic > 0 && cyrillic >= latin * 0.25;
-    return latin > 0 && latin >= cyrillic * 3;
-  }
-  function resolveTarget(sourceLanguage) {
-    if (targetSelect.value !== 'auto') return targetSelect.value;
-    if (sourceLanguage === 'ru') return 'en';
-    if (sourceLanguage === 'en') return 'ru';
-    return 'en';
-  }
-  function updateResultLabel(detectedSource = null) {
-    const sourceLanguage = detectedSource || (sourceSelect.value === 'auto' ? 'ru' : sourceSelect.value);
-    const targetLanguage = resolveTarget(sourceLanguage);
-    $('resultLabel').textContent = languages[targetLanguage].label;
+  function resolveTarget() { return targetSelect.value; }
+  function updateResultLabel() {
+    $('resultLabel').textContent = languages[targetSelect.value].label;
   }
   input.addEventListener('input', () => $('counter').textContent = input.value.length + ' символов');
+
+  function restartLiveRecognition(language) {
+    for (const item of pending.values()) clearTimeout(item.timer);
+    pending.clear();
+    recent.clear();
+    sourceChunks = input.value.trim() ? [input.value.trim()] : [];
+    translationGeneration++;
+    translationChain = Promise.resolve();
+    speechSynthesis.cancel();
+    setStatus('Переключено. Продолжаю слушать ' + languages[language].label + '.');
+    startRecognizers([language], session);
+  }
+
   sourceSelect.addEventListener('change', () => {
-    if (live) stopLive('Язык речи изменён. Нажмите кнопку, чтобы запустить перевод снова.');
     updateResultLabel();
+    if (live) restartLiveRecognition(sourceSelect.value);
   });
   targetSelect.addEventListener('change', () => updateResultLabel());
 
   $('swap').addEventListener('click', () => {
-    const currentText = input.value.trim();
-    let actualSource = sourceSelect.value === 'auto' ? scriptLanguage(currentText) : sourceSelect.value;
-    if (!actualSource) actualSource = targetSelect.value === 'ru' ? 'en' : devicePreferredLanguage;
-    const actualTarget = resolveTarget(actualSource);
+    const oldSource = sourceSelect.value;
+    const oldTarget = targetSelect.value;
+    sourceSelect.value = oldTarget;
+    targetSelect.value = oldSource;
     const previousInput = input.value;
-    const previousOutput = output.classList.contains('empty') ? '' : output.textContent;
-    sourceSelect.value = actualTarget;
-    targetSelect.value = actualSource;
-    input.value = previousOutput;
+    input.value = output.classList.contains('empty') ? '' : output.textContent;
     setOutput(previousInput);
     $('counter').textContent = input.value.length + ' символов';
     updateResultLabel();
-
-    if (live) {
-      for (const item of pending.values()) clearTimeout(item.timer);
-      pending.clear();
-      recent.clear();
-      sourceChunks = input.value.trim() ? [input.value.trim()] : [];
-      translationGeneration++;
-      translationChain = Promise.resolve();
-      speechSynthesis.cancel();
-      setStatus('Направление переключено. Продолжаю слушать ' + languages[actualTarget].label + '.');
-      startRecognizers([actualTarget], session);
-    } else {
-      setStatus('');
-    }
+    if (live) restartLiveRecognition(sourceSelect.value);
+    else setStatus('');
   });
 
   async function translate(text, from, to) {
@@ -115,10 +92,9 @@
   translateButton.addEventListener('click', async () => {
     const text = input.value.trim();
     if (!text) { setStatus('Введите текст или начните голосовой перевод.'); return; }
-    const from = sourceSelect.value === 'auto' ? scriptLanguage(text) : sourceSelect.value;
-    if (!from) { setStatus('Не удалось определить язык текста. Выберите его вручную.'); return; }
-    const to = resolveTarget(from);
-    updateResultLabel(from);
+    const from = sourceSelect.value;
+    const to = resolveTarget();
+    updateResultLabel();
     translateButton.disabled = true;
     translateButton.textContent = 'Перевожу…';
     setStatus('');
@@ -155,11 +131,7 @@
   function deliverPhrase(text, expectedLanguage) {
     const phrase = text.trim();
     if (!phrase) return;
-    let from = sourceSelect.value;
-    if (from === 'auto') {
-      if (!matchesRecognitionLanguage(phrase, expectedLanguage)) return;
-      from = expectedLanguage;
-    }
+    const from = sourceSelect.value;
     const key = from + ':' + phrase.toLocaleLowerCase().replace(/\s+/g, ' ');
     const now = Date.now();
     for (const [oldKey, time] of recent) if (now - time > 4500) recent.delete(oldKey);
@@ -168,8 +140,8 @@
     sourceChunks.push(phrase);
     input.value = sourceChunks.join(' ');
     $('counter').textContent = input.value.length + ' символов';
-    const to = resolveTarget(from);
-    updateResultLabel(from);
+    const to = resolveTarget();
+    updateResultLabel();
     const thisTranslationGeneration = translationGeneration;
     translationChain = translationChain.then(async () => {
       try {
@@ -218,7 +190,6 @@
 
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const isAppleWebKit = /Apple/i.test(navigator.vendor || '');
-  const devicePreferredLanguage = /^ru(?:-|$)/i.test(navigator.language || '') ? 'ru' : 'en';
   let recognitionGeneration = 0;
 
   function stopLive(message = 'Голосовой перевод остановлен.') {
@@ -241,44 +212,64 @@
 
   function startRecognizers(listenLanguages, thisSession) {
     const thisGeneration = ++recognitionGeneration;
-    for (const previous of recognitions) {
-      previous.onresult = null;
-      previous.onerror = null;
-      previous.onend = null;
-      try { previous.stop(); } catch {}
-    }
+    const previous = recognitions;
     recognitions = [];
-    let started = 0;
-    for (const language of listenLanguages) {
-      const recognition = new SpeechRecognition();
-      recognition.lang = languages[language].speech;
-      recognition.continuous = !isAppleWebKit;
-      recognition.interimResults = !isAppleWebKit;
-      recognition.maxAlternatives = 1;
-      recognition.onresult = event => {
-        if (recognitionGeneration === thisGeneration) handleRecognitionResult(event, language, thisSession);
-      };
-      recognition.onerror = event => {
-        if (recognitionGeneration !== thisGeneration || !live || session !== thisSession) return;
-        if (event.error === 'not-allowed' || event.error === 'audio-capture' || event.error === 'service-not-allowed') {
-          stopLive(event.error === 'not-allowed' ? 'Разрешите доступ к микрофону в настройках браузера.' : 'Браузер не смог запустить распознавание речи.');
-        } else if (event.error !== 'no-speech') {
-          setStatus('Проблема распознавания. Проверьте интернет или выберите язык вручную.');
-        }
-      };
-      recognition.onend = () => {
-        if (!live || session !== thisSession || recognitionGeneration !== thisGeneration) return;
-        setTimeout(() => {
+
+    const launch = () => {
+      if (!live || session !== thisSession || recognitionGeneration !== thisGeneration) return;
+      let started = 0;
+      for (const language of listenLanguages) {
+        const recognition = new SpeechRecognition();
+        recognition.lang = languages[language].speech;
+        recognition.continuous = !isAppleWebKit;
+        recognition.interimResults = !isAppleWebKit;
+        recognition.maxAlternatives = 1;
+        recognition.onresult = event => {
+          if (recognitionGeneration === thisGeneration) handleRecognitionResult(event, language, thisSession);
+        };
+        recognition.onerror = event => {
+          if (recognitionGeneration !== thisGeneration || !live || session !== thisSession) return;
+          if (event.error === 'not-allowed' || event.error === 'audio-capture' || event.error === 'service-not-allowed') {
+            stopLive(event.error === 'not-allowed' ? 'Разрешите доступ к микрофону в настройках браузера.' : 'Браузер не смог запустить распознавание речи.');
+          } else if (event.error !== 'no-speech') {
+            setStatus('Проблема распознавания. Проверьте интернет или выберите язык вручную.');
+          }
+        };
+        recognition.onend = () => {
           if (!live || session !== thisSession || recognitionGeneration !== thisGeneration) return;
-          try { recognition.start(); }
-          catch {}
-        }, isAppleWebKit ? 350 : 120);
-      };
-      recognitions.push(recognition);
-      try { recognition.start(); started++; }
-      catch {}
+          setTimeout(() => {
+            if (!live || session !== thisSession || recognitionGeneration !== thisGeneration) return;
+            try { recognition.start(); } catch {}
+          }, isAppleWebKit ? 350 : 120);
+        };
+        recognitions.push(recognition);
+        try { recognition.start(); started++; } catch {}
+      }
+      if (!started) stopLive('Не удалось запустить микрофон. Проверьте разрешение и попробуйте снова.');
+    };
+
+    if (!previous.length) { launch(); return; }
+    let remaining = previous.length;
+    let finished = false;
+    const finishRestart = () => {
+      if (finished) return;
+      finished = true;
+      launch();
+    };
+    const timer = setTimeout(finishRestart, 750);
+    const previousEnded = () => {
+      remaining--;
+      if (remaining <= 0) {
+        clearTimeout(timer);
+        finishRestart();
+      }
+    };
+    for (const recognition of previous) {
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = previousEnded;
+      try { recognition.stop(); } catch { previousEnded(); }
     }
-    if (!started) stopLive('Не удалось запустить микрофон. Проверьте разрешение и попробуйте снова.');
   }
 
   $('mic').addEventListener('click', () => {
@@ -300,14 +291,8 @@
     live = true;
     $('mic').classList.add('active');
     $('micText').textContent = 'Остановить';
-    const safariAuto = isAppleWebKit && sourceSelect.value === 'auto';
-    setStatus(safariAuto
-      ? 'Safari слушает ' + languages[devicePreferredLanguage].label + ' по языку устройства. Если говорите на другом языке, выберите его в поле «Язык речи».'
-      : sourceSelect.value === 'auto' ? 'Слушаю русский и English. Сделайте короткую паузу для перевода.' : 'Говорите. Перевод появится после короткой паузы.');
-    const listenLanguages = sourceSelect.value === 'auto'
-      ? (isAppleWebKit ? [devicePreferredLanguage] : ['ru','en'])
-      : [sourceSelect.value];
-    startRecognizers(listenLanguages, thisSession);
+    setStatus('Слушаю ' + languages[sourceSelect.value].label + '. Перевод будет на ' + languages[targetSelect.value].label + '.');
+    startRecognizers([sourceSelect.value], thisSession);
   });
   updateResultLabel();
 })();
