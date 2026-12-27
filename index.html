@@ -33,6 +33,7 @@
   let recognitions = [], live = false, session = 0;
   let translationChain = Promise.resolve();
   let pending = new Map(), recent = new Map(), sourceChunks = [];
+  let lastOutputLanguage = 'en';
 
   function setStatus(text) { $('status').textContent = text; }
   function setOutput(text) {
@@ -109,6 +110,7 @@
     setStatus('');
     try {
       const translated = await translate(text, from, to);
+      lastOutputLanguage = to;
       setOutput(translated);
       if (text.length > 450) setStatus('Переведена первая часть текста (до 450 символов).');
     } catch (error) {
@@ -133,8 +135,7 @@
   $('speak').addEventListener('click', () => {
     if (output.classList.contains('empty')) { setStatus('Сначала получите перевод.'); return; }
     speechSynthesis.cancel();
-    const language = targetSelect.value === 'auto' ? (sourceSelect.value === 'en' ? 'ru' : 'en') : targetSelect.value;
-    speak(output.textContent, language);
+    speak(output.textContent, lastOutputLanguage);
   });
 
   function deliverPhrase(text, expectedLanguage) {
@@ -159,6 +160,7 @@
       try {
         const translated = await translate(phrase, from, to);
         const old = output.classList.contains('empty') ? '' : output.textContent;
+        lastOutputLanguage = to;
         setOutput(old ? old + ' ' + translated : translated);
         speak(translated, to, true);
       } catch (error) {
