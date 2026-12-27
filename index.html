@@ -73,8 +73,10 @@
   $('swap').addEventListener('click', () => {
     if (live) { setStatus('Сначала остановите голосовой перевод.'); return; }
     const currentText = input.value.trim();
-    const actualSource = sourceSelect.value === 'auto' ? scriptLanguage(currentText) : sourceSelect.value;
-    if (!actualSource) { setStatus('Сначала введите текст, чтобы поменять языки.'); return; }
+    let actualSource = sourceSelect.value === 'auto' ? scriptLanguage(currentText) : sourceSelect.value;
+    if (!actualSource) {
+      actualSource = targetSelect.value === 'ru' ? 'en' : 'ru';
+    }
     const actualTarget = resolveTarget(actualSource);
     sourceSelect.value = actualTarget;
     targetSelect.value = actualSource;
